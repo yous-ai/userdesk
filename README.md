@@ -6,7 +6,7 @@
 
 ![UserDesk — Screenshot](docs/screenshots/desktop-en.png)
 
-**Live demo: https://yous-ai.github.io/userdesk/** (interactive browser version of the console app)
+**Live demo: https://youssouf-saouli.github.io/userdesk/** (interactive browser version of the console app)
 
 Java project by **Youssouf SAOULI** (IA School). A console user manager built in two steps during the course, now merged into one Maven project:
 

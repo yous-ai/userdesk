@@ -6,7 +6,7 @@
 
 ![UserDesk — Capture d'écran](docs/screenshots/desktop-fr.png)
 
-**Démo en ligne : https://yous-ai.github.io/userdesk/** (version interactive de l'application console, dans le navigateur)
+**Démo en ligne : https://youssouf-saouli.github.io/userdesk/** (version interactive de l'application console, dans le navigateur)
 
 Projet Java de **Youssouf SAOULI** (IA School). Un gestionnaire d'utilisateurs en console construit en deux étapes pendant le cours, réunies dans un seul projet Maven :
 
