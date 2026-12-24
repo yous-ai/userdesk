@@ -13,7 +13,7 @@ An address book: a portrait on the cover, coloured index tabs, a ring binding. A
 | `logo-mono.svg`, `mark-mono.svg` | one colour (`currentColor`) |
 | `mark.svg`, `mark-dark.svg` | symbol alone, light and dark backgrounds |
 | `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png` | browser tab and home screen |
-| `og.png` | social preview, 1200 x 630 |
+| `../og.png` | social preview, 1200 x 630 |
 
 Wordmarks are outlines, no font needed. Clear space: a quarter of the mark on every side. Minimum: logo 26 px high, icon 16 px. Full board: `brand-board.png`.
 

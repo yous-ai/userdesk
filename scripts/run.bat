@@ -1,6 +1,7 @@
 @echo off
 REM Builds (tests included) and starts the console app. Needs only a JDK 25+.
-cd /d "%~dp0"
+REM Options: --memory (nothing saved), --lang fr (French menu)
+cd /d "%~dp0.."
 where java >nul 2>&1 || (echo Java 25+ is required: https://adoptium.net & pause & exit /b 1)
 for /f "tokens=3" %%v in ('java -version 2^>^&1 ^| findstr /i "version"') do set JV=%%~v
 for /f "delims=." %%m in ("%JV%") do set JMAJ=%%m

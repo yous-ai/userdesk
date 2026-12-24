@@ -6,6 +6,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.sql.*;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -28,34 +29,37 @@ class UserDAOTest {
     void close() throws Exception { if (conn != null) conn.close(); conn = null; }
 
     @ParameterizedTest @MethodSource("daos")
-    void addAndFind(Supplier<UserDAO> s) {
+    void partOfTheNameIsEnough(Supplier<UserDAO> s) {
         UserDAO dao = s.get();
-        assertEquals(AddResult.ADDED, dao.addUser("alice", "pw1"));
-        User alice = dao.findUser("alice").orElseThrow();
-        assertTrue(alice.passwordMatches("pw1"));
-        assertFalse(alice.passwordMatches("pw2"));
+        dao.addUser("linus", "1"); dao.addUser("Ada", "2"); dao.addUser("ibrada", "3");
+        assertEquals(List.of("Ada", "ibrada"), dao.search("ad").stream().map(UserInfo::username).toList());
+        assertEquals(LocalDate.now(), dao.search("LIN").getFirst().createdOn());
+        assertTrue(dao.search("zz").isEmpty());
+    }
+
+    @ParameterizedTest @MethodSource("daos")
+    void percentIsAnOrdinaryCharacter(Supplier<UserDAO> s) {
+        UserDAO dao = s.get();
+        dao.addUser("ada", "1");
+        assertTrue(dao.search("%").isEmpty());
+        assertTrue(dao.search("a_a").isEmpty());
     }
 
     @ParameterizedTest @MethodSource("daos")
     void duplicateRejected(Supplier<UserDAO> s) {
         UserDAO dao = s.get();
-        dao.addUser("alice", "a");
+        assertEquals(AddResult.ADDED, dao.addUser("alice", "a"));
         assertEquals(AddResult.DUPLICATE, dao.addUser("alice", "b"));
-        assertEquals(1, dao.findAll().size());
+        assertEquals(List.of("alice"), dao.listUsernames());
     }
 
     @ParameterizedTest @MethodSource("daos")
     void deleteKeepsOthers(Supplier<UserDAO> s) {
         UserDAO dao = s.get();
-        dao.addUser("a", "1"); dao.addUser("b", "2"); dao.addUser("c", "3");
+        dao.addUser("c", "3"); dao.addUser("b", "2"); dao.addUser("a", "1");
         assertTrue(dao.deleteUser("b"));
         assertFalse(dao.deleteUser("b"));
-        assertEquals(List.of("a", "c"), dao.findAll().stream().map(User::username).toList());
-    }
-
-    @ParameterizedTest @MethodSource("daos")
-    void missingUser(Supplier<UserDAO> s) {
-        assertTrue(s.get().findUser("nobody").isEmpty());
+        assertEquals(List.of("a", "c"), dao.listUsernames());
     }
 
     @ParameterizedTest @MethodSource("daos")
@@ -63,7 +67,8 @@ class UserDAOTest {
         UserDAO dao = s.get();
         dao.addUser("bob", "x");
         assertFalse(dao.deleteUser("' OR '1'='1"));
-        assertEquals(1, dao.findAll().size());
+        assertTrue(dao.search("' OR '1'='1").isEmpty());
+        assertEquals(List.of("bob"), dao.listUsernames());
     }
 
     @Test
@@ -80,22 +85,23 @@ class UserDAOTest {
     void databaseNeverHoldsThePassword() throws Exception {
         conn = newDatabase();
         new JdbcUserDAO(conn).addUser("alice", "secret");
-        assertTrue(PasswordHasher.isHash(storedPassword("alice")));
+        assertTrue(PasswordHasher.verify("secret", storedPassword("alice")));
     }
 
     @Test
-    void oldPlainPasswordsAreHashedOnce() throws Exception {
+    void oldTableIsUpgradedOnce() throws Exception {
         conn = newDatabase();
         try (Statement st = conn.createStatement()) {
             st.execute("CREATE TABLE users (username VARCHAR(50) PRIMARY KEY, password VARCHAR(100) NOT NULL)");
             st.execute("INSERT INTO users VALUES ('ada', 'lovelace1815'), ('grace', 'cobol59')");
         }
         UserDAO dao = new JdbcUserDAO(conn);
-        assertTrue(dao.findUser("ada").orElseThrow().passwordMatches("lovelace1815"));
-        assertTrue(dao.findUser("grace").orElseThrow().passwordMatches("cobol59"));
+        assertTrue(PasswordHasher.verify("lovelace1815", storedPassword("ada")));
+        assertTrue(PasswordHasher.verify("cobol59", storedPassword("grace")));
+        assertNull(dao.search("ada").getFirst().createdOn()); // nobody knows when an old user was added
 
         String afterFirstStart = storedPassword("ada");
-        new JdbcUserDAO(conn); // second start: already hashed, nothing must change
+        new JdbcUserDAO(conn); // second start: nothing must change
         assertEquals(afterFirstStart, storedPassword("ada"));
     }
 

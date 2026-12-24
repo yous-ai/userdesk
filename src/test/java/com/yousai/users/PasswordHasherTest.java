@@ -2,6 +2,7 @@ package com.yousai.users;
 
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
 import java.util.Base64;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -32,6 +33,6 @@ class PasswordHasherTest {
         assertFalse(PasswordHasher.isHash("secret"));
         assertFalse(PasswordHasher.isHash("pbkdf2$1$a$b"));
         assertFalse(PasswordHasher.verify("secret", "secret"));
-        assertThrows(IllegalArgumentException.class, () -> new User("ana", "secret"));
+        assertThrows(IllegalArgumentException.class, () -> new User("ana", "secret", LocalDate.now()));
     }
 }

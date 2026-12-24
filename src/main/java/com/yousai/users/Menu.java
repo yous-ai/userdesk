@@ -2,62 +2,83 @@ package com.yousai.users;
 
 import java.io.Console;
 import java.util.List;
+import java.util.ResourceBundle;
 import java.util.Scanner;
 
-/** Text menu, independent of the storage (works with any UserDAO). */
+/** Text menu, independent of the storage (any UserDAO) and of the language (any messages file). */
 public class Menu {
     private final UserDAO dao;
+    private final ResourceBundle texts;
     private final Scanner in;
     private final Console console; // null when the input is not a real terminal (tests, files)
 
-    public Menu(UserDAO dao, Scanner in, Console console) {
+    public Menu(UserDAO dao, ResourceBundle texts, Scanner in, Console console) {
         this.dao = dao;
+        this.texts = texts;
         this.in = in;
         this.console = console;
     }
 
     public void run() {
         while (true) {
-            System.out.println("\n=== User Management Menu ===");
-            System.out.println("1) Add user\n2) Delete user\n3) Show user\n4) Show all users\n5) Exit");
-            System.out.print("Choose an option [1-5]: ");
+            System.out.println();
+            say("menu");
+            System.out.print(texts.getString("ask.choice") + " ");
             if (!in.hasNextLine()) return;
             switch (in.nextLine().trim()) {
-                case "1" -> {
-                    String u = ask("Username: ");
-                    String p = askPassword();
-                    if (u.isEmpty() || p.isEmpty()) System.out.println("Username and password are required.");
-                    else System.out.println(switch (dao.addUser(u, p)) {
-                        case ADDED -> "User added successfully.";
-                        case DUPLICATE -> "User already exists.";
-                        case FULL -> "Storage is full: delete a user first.";
-                    });
-                }
-                case "2" -> System.out.println(dao.deleteUser(ask("Username to delete: "))
-                        ? "User removed successfully." : "No user found with that username.");
-                case "3" -> dao.findUser(ask("Username to display: ")).ifPresentOrElse(
-                        x -> System.out.println("User found: " + x.username() + " (password: hidden, only its hash is stored)"),
-                        () -> System.out.println("No user found with that username."));
-                case "4" -> {
-                    List<User> all = dao.findAll();
-                    if (all.isEmpty()) System.out.println("No users available.");
-                    all.forEach(x -> System.out.println(" - " + x.username()));
-                }
-                case "5" -> { System.out.println("Bye!"); return; }
-                default -> System.out.println("Invalid choice. Please enter a number between 1 and 5.");
+                case "1" -> add();
+                case "2" -> say(dao.deleteUser(ask("ask.delete")) ? "deleted" : "delete.none");
+                case "3" -> search();
+                case "4" -> list();
+                case "5" -> { say("bye"); return; }
+                default -> say("invalid");
             }
         }
     }
 
-    private String ask(String label) {
-        System.out.print(label);
+    private void add() {
+        String username = ask("ask.username");
+        String password = askPassword();
+        if (username.isEmpty() || password.isEmpty()) say("add.required");
+        else if (username.length() > User.MAX_USERNAME) say("add.long", User.MAX_USERNAME);
+        else say(switch (dao.addUser(username, password)) {
+            case ADDED -> "add.done";
+            case DUPLICATE -> "add.duplicate";
+            case FULL -> "add.full";
+        });
+    }
+
+    private void search() {
+        String text = ask("ask.search");
+        if (text.isEmpty()) { say("search.empty"); return; }
+        List<UserInfo> found = dao.search(text);
+        if (found.isEmpty()) say("search.none", text);
+        for (UserInfo u : found) {
+            if (u.createdOn() == null) say("search.line.nodate", u.username());
+            else say("search.line", u.username(), u.createdOn());
+        }
+    }
+
+    private void list() {
+        List<String> names = dao.listUsernames();
+        if (names.isEmpty()) say("list.none");
+        for (String name : names) System.out.println(" - " + name);
+    }
+
+    /** Prints a text of the messages file; each %s in it is replaced by a value. */
+    private void say(String key, Object... values) {
+        System.out.println(String.format(texts.getString(key), values));
+    }
+
+    private String ask(String key) {
+        System.out.print(texts.getString(key) + " ");
         return in.hasNextLine() ? in.nextLine().trim() : "";
     }
 
     /** In a real terminal, the letters are not shown while typing. */
     private String askPassword() {
-        if (console == null) return ask("Password: ");
-        char[] typed = console.readPassword("Password: ");
+        if (console == null) return ask("ask.password");
+        char[] typed = console.readPassword("%s ", texts.getString("ask.password"));
         return typed == null ? "" : new String(typed).trim();
     }
 }

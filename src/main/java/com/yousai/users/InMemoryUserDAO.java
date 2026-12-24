@@ -1,8 +1,8 @@
 package com.yousai.users;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
-import java.util.Optional;
 
 /** Version 1 of the TP: fixed-size array, manual shifting on delete. */
 public class InMemoryUserDAO implements UserDAO {
@@ -33,16 +33,22 @@ public class InMemoryUserDAO implements UserDAO {
     }
 
     @Override
-    public Optional<User> findUser(String username) {
-        int i = indexOf(username);
-        return i == -1 ? Optional.empty() : Optional.of(users[i]);
+    public List<UserInfo> search(String text) {
+        List<UserInfo> found = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            User u = users[i];
+            if (u.username().toLowerCase().contains(text.toLowerCase())) found.add(new UserInfo(u.username(), u.createdOn()));
+        }
+        found.sort(Comparator.comparing(UserInfo::username));
+        return found;
     }
 
     @Override
-    public List<User> findAll() {
-        List<User> list = new ArrayList<>();
-        for (int i = 0; i < count; i++) list.add(users[i]);
-        return list;
+    public List<String> listUsernames() {
+        List<String> names = new ArrayList<>();
+        for (int i = 0; i < count; i++) names.add(users[i].username());
+        names.sort(Comparator.naturalOrder());
+        return names;
     }
 
     private int indexOf(String username) {

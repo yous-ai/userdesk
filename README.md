@@ -1,6 +1,6 @@
 # UserDesk — A Java user manager with DAO, JDBC and H2, playable in the browser
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/logo-dark.png"><img src="brand/logo-light.png" alt="UserDesk logo" height="72"></picture></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.png"><img src="docs/brand/logo-light.png" alt="UserDesk logo" height="72"></picture></p>
 
 *[Français](README.fr.md)*
 
@@ -17,26 +17,41 @@ Both implement the same `UserDAO` interface (DAO pattern), so the menu works wit
 
 Improvements over the original course version: single code base instead of three `Main` classes, passwords stored only as salted PBKDF2 hashes and never displayed, no hard-coded credentials (env vars), input validation, automated tests, executable fat JAR.
 
+## What it does
+Add, search (part of a name is enough: `ad` finds `ada`), list and delete users from a console menu, in English or French.
+
+| Start with | Users are kept | How |
+|---|---|---|
+| `--memory` | until you quit | a Java array |
+| nothing | after you quit | a file written by the H2 database, reached in SQL through JDBC |
+
+On the live demo you can switch between the two and see the SQL behind each action.
+
 ## Quick start
-- Windows: `run.bat` · macOS/Linux: `./run.sh` (only a JDK 25+ is needed)
-- Beginner guide: [INSTALL.md](INSTALL.md)
+- Windows: `scripts\run.bat` · macOS/Linux: `./scripts/run.sh` (only a JDK 25+ is needed); add `--lang fr` for the French menu
+- Beginner guide: [docs/INSTALL.md](docs/INSTALL.md)
 
 ## Passwords
-Each password goes through PBKDF2 (HMAC-SHA256, random salt, 600,000 rounds), included in the JDK. Only `pbkdf2$rounds$salt$hash` is stored. A database created by the first version is converted at the next start. Bits of an old password may stay in the H2 file until H2 rewrites it: for an exercise database, deleting the `data/` folder is the cleanest way. This is a course project: it has no login.
+Each password goes through PBKDF2 (HMAC-SHA256, random salt, 600,000 rounds), included in the JDK. Only `pbkdf2$rounds$salt$hash` is stored. A database created by an older version is converted at the next start. Bits of an old password may stay in the H2 file until H2 rewrites it: for an exercise database, deleting the `data/` folder is the cleanest way. This is a course project: it has no login.
 
 ## Structure
 ```
+pom.xml                 libraries and build rules (Maven looks for it here, at the root)
+mvnw, mvnw.cmd, .mvn/   Maven wrapper (it needs to sit next to pom.xml)
 src/main/java/com/yousai/users/
-  User.java            record (username + password hash)
-  PasswordHasher.java  salted PBKDF2 from the JDK (600,000 rounds)
-  AddResult.java       ADDED, DUPLICATE or FULL
-  UserDAO.java         DAO interface
-  InMemoryUserDAO.java array implementation
-  JdbcUserDAO.java     JDBC implementation (H2 / MySQL)
-  Menu.java            console menu
-  Main.java            entry point (H2 by default, --memory, or DB_URL)
-src/test/java/...      JUnit 5 parameterized contract tests
-docs/index.html        browser demo (GitHub Pages)
+  Main.java             start, storage and language choice
+  Menu.java             the console menu
+  UserDAO.java          the contract both storages follow
+  InMemoryUserDAO.java  array storage
+  JdbcUserDAO.java      database storage, all the SQL
+  User.java             what is stored (name, password hash, date)
+  UserInfo.java         what may be shown (name, date)
+  AddResult.java        ADDED, DUPLICATE, FULL
+  PasswordHasher.java   PBKDF2 (JDK)
+src/main/resources/     messages_en.properties, messages_fr.properties
+src/test/java/          JUnit 5 tests
+scripts/                run.sh, run.bat
+docs/                   website (GitHub Pages), install guides, brand, screenshots
 ```
 
 ## Stack
